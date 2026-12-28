@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import styles from "./header.module.css";
 
 const NAV_ITEMS = [
-  { label: "Gallery", href: "/gallery" },
+  { label: "Gallery", href: "/#gallery-section" },
   { label: "Albums", href: "/projects" },
 ];
 
@@ -26,6 +26,22 @@ export default function Header() {
 
   function closeMobile() {
     setMobileOpen(false);
+  }
+
+  // Gallery lives on the homepage now. On "/", intercept and smooth-scroll to
+  // the section; from any other route let the "/#gallery-section" link navigate
+  // home and the browser resolve the hash.
+  function handleNavClick(
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) {
+    closeMobile();
+    if (href === "/#gallery-section" && pathname === "/") {
+      e.preventDefault();
+      document
+        .getElementById("gallery-section")
+        ?.scrollIntoView({ behavior: "smooth" });
+    }
   }
 
   function handleLogoClick(e: React.MouseEvent<HTMLAnchorElement>) {
@@ -63,6 +79,7 @@ export default function Header() {
               <li key={href}>
                 <Link
                   href={href}
+                  onClick={(e) => handleNavClick(e, href)}
                   className={
                     styles.navLink +
                     (isActive(href) ? " " + styles.navLinkActive : "")
@@ -126,7 +143,7 @@ export default function Header() {
               styles.mobileNavLink +
               (isActive(href) ? " " + styles.mobileNavLinkActive : "")
             }
-            onClick={closeMobile}
+            onClick={(e) => handleNavClick(e, href)}
           >
             {label}
           </Link>

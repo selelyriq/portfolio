@@ -1,13 +1,16 @@
-.page {
-  min-height: 100vh;
+/* Homepage gallery section — full masonry that scroll-assembles into view.
+   Masonry rules ported from the former app/gallery/gallery.module.css. */
+
+.section {
+  position: relative;
+  padding: 6rem 2rem 7rem;
   background-color: var(--bg-primary, #0a0a0a);
-  padding: 5rem 2rem 4rem;
 }
 
 .header {
   max-width: 1400px;
   margin: 0 auto 3rem;
-  padding: 3.125rem 0.5rem 0;
+  padding: 0 0.5rem;
   text-align: left;
 }
 
@@ -49,6 +52,21 @@
   break-inside: avoid;
   -webkit-column-break-inside: avoid;
   line-height: 0;
+}
+
+/* Hero tiles are scroll-scrubbed — hint the compositor only for those.
+   Opacity rides the tile; the zoom/blur ride the inner wrapper, which the
+   tile's overflow:hidden clips so the 150%→100% scale stays inside the slot. */
+.heroItem {
+  will-change: opacity;
+}
+
+.heroInner {
+  display: block;
+  width: 100%;
+  line-height: 0;
+  transform-origin: center center;
+  will-change: transform, filter;
 }
 
 .image {
@@ -102,8 +120,8 @@
 
 /* Mobile: 1 column */
 @media (max-width: 640px) {
-  .page {
-    padding: 4rem 1rem 3rem;
+  .section {
+    padding: 4rem 1rem 5rem;
   }
 
   .masonry {

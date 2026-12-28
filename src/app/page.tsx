@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import LandingPage from "@/components/Landing/LandingPage";
 import VideoSection from "@/components/Landing/VideoSection";
-import LayeredGallery from "@/components/Gallery/LayeredGallery";
+import GalleryReveal from "@/components/Gallery/GalleryReveal";
 import AboutSection from "@/components/About/AboutSection";
 
 export default function Home() {
@@ -14,7 +14,7 @@ export default function Home() {
     <main>
       <LandingPage />
       <VideoSection />
-      <LayeredGallery />
+      <GalleryReveal />
       <AboutSection />
     </main>
   );
