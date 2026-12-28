@@ -8,6 +8,7 @@
   z-index: 1000;
   /* Purely visual — the .lightbox overlay above handles all clicks. */
   pointer-events: none;
+  animation: lbBackdropIn 0.3s ease both;
 }
 
 .lightbox {
@@ -22,6 +23,34 @@
      closes (handled in JS via target === currentTarget); clicks on the
      content/buttons are handled by those elements. */
   pointer-events: auto;
+  animation: lbIn 0.3s ease both;
+}
+
+@keyframes lbBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lbIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .lightbox {
+    animation: none;
+  }
 }
 
 .imageContainer {
@@ -65,11 +94,16 @@
   justify-content: center;
   padding: 0.75rem;
   z-index: 1002;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
-.navButton:hover {
+.navButton:hover:not(:disabled) {
   opacity: 0.7;
+  transform: scale(1.1);
+}
+
+.navButton:active:not(:disabled) {
+  transform: scale(0.95);
 }
 
 .navButton:disabled {

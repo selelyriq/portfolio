@@ -20,7 +20,6 @@ export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   function toggleMobile() {
-    console.log("[Header] toggleMobile fired, mobileOpen will become:", !mobileOpen);
     setMobileOpen((prev) => !prev);
   }
 

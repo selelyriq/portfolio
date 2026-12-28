@@ -54,9 +54,12 @@
   line-height: 0;
 }
 
-/* Hero tiles are scroll-scrubbed — hint the compositor only for those.
-   Opacity rides the tile; the zoom/blur ride the inner wrapper, which the
-   tile's overflow:hidden clips so the 150%→100% scale stays inside the slot. */
+/* Hero tiles are scroll-scrubbed. The section publishes its scroll progress as
+   --p (0→1, set by one JS listener); each tile maps that through its own window
+   (--s start, --w width) to a local progress --lp, then to zoom/blur/opacity —
+   all in CSS, no framer. Opacity rides the tile; the zoom/blur ride the inner
+   wrapper, which the tile's overflow:hidden clips so the 150%→100% scale stays
+   inside the slot. Default (and reduced-motion / no-JS) state is fully resolved. */
 .heroItem {
   will-change: opacity;
 }
@@ -67,6 +70,45 @@
   line-height: 0;
   transform-origin: center center;
   will-change: transform, filter;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .heroItem {
+    --lp: clamp(0, calc((var(--p, 1) - var(--s, 0)) / var(--w, 1)), 1);
+    opacity: var(--lp);
+  }
+
+  .heroInner {
+    transform: scale(calc(1 + 0.5 * (1 - var(--lp))));
+    filter: blur(calc(10px * (1 - var(--lp))));
+  }
+}
+
+/* Tail tiles reveal on scroll via a native scroll-driven animation — no JS,
+   no observer. Where unsupported, tiles simply render visible (full function). */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: tailReveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55%;
+  }
+}
+
+@keyframes tailReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    animation: none;
+  }
 }
 
 .image {

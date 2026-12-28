@@ -207,10 +207,8 @@
     justify-self: center;
   }
 
-  /* iOS WebKit: framer-motion inline opacity stays at 0 (animation never
-     fires). !important forces photos visible regardless. */
+  /* Own compositing layer for smooth CSS opacity fades on iOS WebKit. */
   .imageWrapper {
-    opacity: 1 !important;
     transform: translateZ(0);
   }
 
