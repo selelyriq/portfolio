@@ -176,15 +176,35 @@
     overflow: hidden;
   }
 
-  /* Scale the signature down on phones so it stays contained over the
-     full-width mobile photo grid. */
-  .nameText {
-    font-size: 2.2rem;
+  /* Restore the small "in-between" photos (was hidden on mobile). Scale them
+     down and nestle them into the cascade, matching desktop's layering. */
+  .gridMiddle {
+    left: 41%;
+    transform: translateX(-50%);
+    top: 70px;
+    row-gap: 72px;
+    padding: 0;
   }
 
-  .gridMiddle,
+  .cellMiddle {
+    width: 46px;
+    height: 80px;
+    top: 0;
+    margin-left: 0;
+  }
+
+  /* Keep the blurred glow on mobile (was hidden) — center it behind the
+     grid and shrink the cells to match the smaller mobile photos. */
   .gridBlur {
-    display: none;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 2rem 0;
+  }
+
+  .cellBlur {
+    width: 95px;
+    height: 165px;
+    margin-left: 0;
   }
 
   /* 2-column grid centered on mobile. Desktop left-margin removed so cells
@@ -193,7 +213,9 @@
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: auto;
     gap: 0.5rem;
-    row-gap: 2rem;
+    /* Tight row-gap so the rotated diamonds interlock into the same cascade
+       as desktop, instead of sitting spaced apart. */
+    row-gap: 2px;
     padding: 1rem;
     margin: 0 auto;
     width: 100%;
@@ -237,12 +259,8 @@
      Just tighten the gap slightly for narrower screens. */
   .grid {
     gap: 0.25rem;
-    row-gap: 1.5rem;
+    row-gap: 2px;
     padding: 0.75rem;
-  }
-
-  .nameText {
-    font-size: 1.9rem;
   }
 }
 
@@ -345,6 +363,25 @@
 
 .scrollIndicatorHidden {
   opacity: 0;
+}
+
+/* Mobile signature overrides. These must come after the base .nameOverlay /
+   .nameText rules above, or equal specificity makes the base rules win on
+   source order even when the media query matches. */
+@media (max-width: 768px) {
+  .nameOverlay {
+    right: 4%;
+  }
+
+  .nameText {
+    font-size: 2.2rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .nameText {
+    font-size: 1.9rem;
+  }
 }
 
 .scrollArrow {
