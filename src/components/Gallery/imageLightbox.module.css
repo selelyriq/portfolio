@@ -46,9 +46,40 @@
   }
 }
 
+/* Exit animations — applied while the lightbox is closing, before it unmounts. */
+.backdropClosing {
+  animation: lbBackdropOut 0.25s ease both;
+}
+
+.lightboxClosing {
+  animation: lbOut 0.25s ease both;
+}
+
+@keyframes lbBackdropOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes lbOut {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .backdrop,
-  .lightbox {
+  .lightbox,
+  .backdropClosing,
+  .lightboxClosing {
     animation: none;
   }
 }

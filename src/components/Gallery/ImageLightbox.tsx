@@ -1,10 +1,20 @@
 "use client";
 
-import { useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { getImageUrl } from "@/utils/imageLoader";
 import styles from "./imageLightbox.module.css";
+
+const EXIT_MS = 250;
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    !!window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
 
 interface ImageLightboxProps {
   isOpen: boolean;
@@ -36,6 +46,54 @@ export default function ImageLightbox({
 }: ImageLightboxProps) {
   const router = useRouter();
   const touchStartX = useRef<number | null>(null);
+  const lightboxRef = useRef<HTMLDivElement>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+  const [closing, setClosing] = useState(false);
+
+  // Exit animation: on a close request, play the fade-out, then tell the parent
+  // to unmount. Reduced motion skips straight to close. Keeping the element
+  // mounted for EXIT_MS is what makes the fade-out visible at all.
+  const requestClose = useCallback(() => {
+    if (prefersReducedMotion()) {
+      onClose();
+      return;
+    }
+    setClosing(true);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!closing) return;
+    const t = setTimeout(() => {
+      setClosing(false);
+      onClose();
+    }, EXIT_MS);
+    return () => clearTimeout(t);
+  }, [closing, onClose]);
+
+  // Keyboard: Esc closes, arrows navigate. Also lock body scroll while open.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") requestClose();
+      else if (e.key === "ArrowRight") onNext();
+      else if (e.key === "ArrowLeft" && !disablePrev) onPrev();
+    };
+    window.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen, requestClose, onNext, onPrev, disablePrev]);
+
+  // Focus management: move focus into the dialog on open, restore it on close.
+  useEffect(() => {
+    if (!isOpen) return;
+    prevFocusRef.current = document.activeElement as HTMLElement | null;
+    lightboxRef.current?.focus();
+    return () => prevFocusRef.current?.focus?.();
+  }, [isOpen]);
 
   if (!isOpen || !image) return null;
 
@@ -64,17 +122,25 @@ export default function ImageLightbox({
   // Close only when the click lands on the overlay itself (the empty area),
   // never when it bubbles up from the content/buttons inside it.
   const handleOverlayClick = (e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) onClose();
+    if (e.target === e.currentTarget) requestClose();
   };
 
   return (
     <>
       {/* Backdrop — purely visual (blur + dark tint). Not interactive. */}
-      <div className={styles.backdrop} />
+      <div className={`${styles.backdrop}${closing ? ` ${styles.backdropClosing}` : ""}`} />
 
       {/* Lightbox — the top interactive overlay. Clicking its empty area closes;
           clicks on the content/buttons are handled by those elements. */}
-      <div className={styles.lightbox} onClick={handleOverlayClick}>
+      <div
+        ref={lightboxRef}
+        className={`${styles.lightbox}${closing ? ` ${styles.lightboxClosing}` : ""}`}
+        onClick={handleOverlayClick}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Image viewer"
+        tabIndex={-1}
+      >
         <div
           className={styles.contentRow}
           onTouchStart={handleTouchStart}

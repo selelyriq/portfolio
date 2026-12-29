@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { landingImages } from "@/data/landingImages";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import ParticleField from "./ParticleField";
 import styles from "./landingPage.module.css";
 
@@ -49,9 +50,10 @@ interface CyclingCellProps {
   resolveSrc: (src: string) => string;
   maxOpacity: number;
   ready: boolean;
+  reduceMotion: boolean;
 }
 
-function CyclingCell({ initialSrc, wrapperClassName, imgClassName, resolveSrc, maxOpacity, ready }: CyclingCellProps) {
+function CyclingCell({ initialSrc, wrapperClassName, imgClassName, resolveSrc, maxOpacity, ready, reduceMotion }: CyclingCellProps) {
   const [src, setSrc] = useState(initialSrc);
   const [phase, setPhase] = useState<Phase>('in');
   // Gates this cell's very first fade-in. Once the images are preloaded, each
@@ -70,16 +72,18 @@ function CyclingCell({ initialSrc, wrapperClassName, imgClassName, resolveSrc, m
 
   useEffect(() => {
     if (!ready || started) return;
-    const delay = Math.random() * ENTER_STAGGER;
+    // Reduced motion: appear immediately, no staggered entry.
+    const delay = reduceMotion ? 0 : Math.random() * ENTER_STAGGER;
     const t = setTimeout(() => setStarted(true), delay);
     return () => clearTimeout(t);
-  }, [ready, started]);
+  }, [ready, started, reduceMotion]);
 
   // Timer-driven fade cycle (durations are known, so no reliance on
   // transition/animation events). `in`: finish fade-in, hold, then fade out.
   // `out`: finish fade-out, swap to a fresh non-displayed src, then fade in.
   useEffect(() => {
-    if (!started) return;
+    // Reduced motion: hold the first image, never cross-fade to a new one.
+    if (!started || reduceMotion) return;
     let timer: ReturnType<typeof setTimeout>;
     if (phase === 'in') {
       const hold = MIN_HOLD + Math.random() * (MAX_HOLD - MIN_HOLD);
@@ -95,7 +99,7 @@ function CyclingCell({ initialSrc, wrapperClassName, imgClassName, resolveSrc, m
       }, FADE_OUT_DURATION * 1000);
     }
     return () => clearTimeout(timer);
-  }, [phase, started]);
+  }, [phase, started, reduceMotion]);
 
   const visible = started && phase === 'in';
   const duration = phase === 'in' ? FADE_IN_DURATION : FADE_OUT_DURATION;
@@ -105,7 +109,7 @@ function CyclingCell({ initialSrc, wrapperClassName, imgClassName, resolveSrc, m
       className={wrapperClassName}
       style={{
         opacity: visible ? maxOpacity : 0,
-        transition: `opacity ${duration}s ${EASE}`,
+        transition: reduceMotion ? 'none' : `opacity ${duration}s ${EASE}`,
       }}
     >
       <img src={resolveSrc(src)} alt="" decoding="async" className={imgClassName} />
@@ -114,6 +118,7 @@ function CyclingCell({ initialSrc, wrapperClassName, imgClassName, resolveSrc, m
 }
 
 export default function LandingPage() {
+  const reduceMotion = usePrefersReducedMotion();
   const [ready, setReady] = useState(false);
   const preloadRefs = useRef<HTMLImageElement[]>([]);
   // Deterministic initial values prevent SSR/client hydration mismatch.
@@ -206,7 +211,7 @@ export default function LandingPage() {
 
       {/* Name overlay — right side, vertically centered */}
       <div className={`${styles.nameOverlay}${nameVisible && !pastLanding ? '' : ` ${styles.nameOverlayHidden}`}`}>
-        <span className={styles.nameText}>𝐿𝓎𝓇𝒾𝓆 𝒮𝑒𝓁𝑒</span>
+        <span className={styles.nameText}><span className={styles.nameCapL}>L</span>yriq Sele</span>
       </div>
 
       {/* Scroll indicator */}
@@ -228,6 +233,7 @@ export default function LandingPage() {
                 resolveSrc={imgSrc}
                 maxOpacity={1}
                 ready={ready}
+                reduceMotion={reduceMotion}
               />
             </div>
           ))}
@@ -245,6 +251,7 @@ export default function LandingPage() {
                 resolveSrc={blurSrc}
                 maxOpacity={0.55}
                 ready={ready}
+                reduceMotion={reduceMotion}
               />
             </div>
           ))}
@@ -262,6 +269,7 @@ export default function LandingPage() {
                 resolveSrc={imgSrc}
                 maxOpacity={1}
                 ready={ready}
+                reduceMotion={reduceMotion}
               />
             </div>
           ))}
