@@ -27,6 +27,16 @@ session can continue without re-deriving anything.
   mobile rule now matches desktop — `overflow-x: clip; overflow-y: visible`.
   One-rule, mobile-only CSS change in `landingPage.module.css`; verified
   in-browser (no hard line, no horizontal scrollbar). See §5.
+- **ALSO RESOLVED (this session):** particles were **invisible on real phones**
+  (but fine when resizing a desktop browser). Cause: `.particle` rested at
+  `opacity: 0` and relied entirely on the float animation to become visible;
+  on devices the OS can disable animations (iOS Low Power Mode, Android
+  battery-saver "remove animations") **without** setting
+  `prefers-reduced-motion`, so the media-query fallback was missed and every
+  particle stayed at opacity 0. Fix in `particleField.module.css`: rest at
+  `opacity: var(--op)` and floor the keyframes at `calc(var(--op) * 0.45)`
+  instead of 0, so particles stay visible even when the animation never runs.
+  Proven in-browser by disabling animations and confirming all 39 stay visible.
 - **Note on the earlier mis-fix:** the previous assistant's additive "gradient
   blend" idea (a glow bridging the seam) was the *wrong lever* — added light
   near the seam just got clipped and made the cut sharper. It was prototyped in
