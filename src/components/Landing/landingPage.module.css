@@ -173,12 +173,44 @@
 @media (max-width: 768px) {
   .landing {
     padding-bottom: 4rem;
-    overflow: hidden;
+    /* Clip horizontal spill from the rotated diamonds, but keep vertical
+       overflow visible so the blurred glow fades past the section's bottom
+       instead of being guillotined into a hard line at the landing->video
+       seam. Desktop already does this (base rule uses overflow-x: clip); the
+       old `overflow: hidden` here re-clipped the Y axis and caused the seam. */
+    overflow-x: clip;
+    overflow-y: visible;
   }
 
-  .gridMiddle,
+  /* Restore the small "in-between" photos (was hidden on mobile). Scale them
+     down and nestle them into the cascade, matching desktop's layering. */
+  .gridMiddle {
+    left: 41%;
+    transform: translateX(-50%);
+    top: 70px;
+    row-gap: 72px;
+    padding: 0;
+  }
+
+  .cellMiddle {
+    width: 46px;
+    height: 80px;
+    top: 0;
+    margin-left: 0;
+  }
+
+  /* Keep the blurred glow on mobile (was hidden) — center it behind the
+     grid and shrink the cells to match the smaller mobile photos. */
   .gridBlur {
-    display: none;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 2rem 0;
+  }
+
+  .cellBlur {
+    width: 95px;
+    height: 165px;
+    margin-left: 0;
   }
 
   /* 2-column grid centered on mobile. Desktop left-margin removed so cells
@@ -187,7 +219,9 @@
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: auto;
     gap: 0.5rem;
-    row-gap: 2rem;
+    /* Tight row-gap so the rotated diamonds interlock into the same cascade
+       as desktop, instead of sitting spaced apart. */
+    row-gap: 2px;
     padding: 1rem;
     margin: 0 auto;
     width: 100%;
@@ -207,10 +241,8 @@
     justify-self: center;
   }
 
-  /* iOS WebKit: framer-motion inline opacity stays at 0 (animation never
-     fires). !important forces photos visible regardless. */
+  /* Own compositing layer for smooth CSS opacity fades on iOS WebKit. */
   .imageWrapper {
-    opacity: 1 !important;
     transform: translateZ(0);
   }
 
@@ -233,7 +265,7 @@
      Just tighten the gap slightly for narrower screens. */
   .grid {
     gap: 0.25rem;
-    row-gap: 1.5rem;
+    row-gap: 2px;
     padding: 0.75rem;
   }
 }
@@ -301,13 +333,21 @@
 }
 
 .nameText {
-  font-family: "SignPainter", "SignPainter HouseScript", cursive;
-  font-size: 2rem;
+  font-family: var(--font-signature), "SignPainter", "SignPainter HouseScript", cursive;
+  font-size: 3.2rem;
   font-weight: 400;
   font-style: italic;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
   color: rgba(255, 255, 255, 0.85);
   white-space: nowrap;
+  /* The synthetic italic shears glyphs rightward; without this the final
+     "e" overhangs the text box and gets clipped. */
+  padding-right: 0.35em;
+}
+
+/* The capital "L" is grafted from Pinyon Script; everything else is Allura. */
+.nameCapL {
+  font-family: var(--font-signature-cap), "Pinyon Script", cursive;
 }
 
 /* Scroll indicator */
@@ -329,6 +369,25 @@
 
 .scrollIndicatorHidden {
   opacity: 0;
+}
+
+/* Mobile signature overrides. These must come after the base .nameOverlay /
+   .nameText rules above, or equal specificity makes the base rules win on
+   source order even when the media query matches. */
+@media (max-width: 768px) {
+  .nameOverlay {
+    right: 4%;
+  }
+
+  .nameText {
+    font-size: 2.2rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .nameText {
+    font-size: 1.9rem;
+  }
 }
 
 .scrollArrow {

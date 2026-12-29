@@ -1,7 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import styles from "./particleField.module.css";
 
 interface Particle {
@@ -14,44 +13,44 @@ interface Particle {
   opacity: number;
 }
 
+function makeParticles(): Particle[] {
+  return Array.from({ length: 39 }, (_, i) => ({
+    id: i,
+    left: Math.random() * 100,
+    top: Math.random() * 100,
+    delay: Math.random() * 2,
+    duration: Math.random() * 8 + 6, // 6-14s
+    size: Math.random() * 4 + 2, // 2-6px
+    opacity: Math.random() * 0.6 + 0.3, // 0.3-0.9
+  }));
+}
+
 export default function ParticleField() {
-  const particles = useMemo<Particle[]>(() => {
-    return Array.from({ length: 39 }, (_, i) => ({
-      id: i,
-      left: Math.random() * 100,
-      top: Math.random() * 100,
-      delay: Math.random() * 2,
-      duration: Math.random() * 8 + 6, // 6-14 seconds
-      size: Math.random() * 4 + 2, // 2-6px
-      opacity: Math.random() * 0.6 + 0.3, // 0.3-0.9
-    }));
+  // Generated client-only (deferred a frame) so Math.random stays off the render
+  // path and SSR output is deterministic (empty).
+  const [particles, setParticles] = useState<Particle[]>([]);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setParticles(makeParticles()));
+    return () => cancelAnimationFrame(id);
   }, []);
 
   return (
     <div className={styles.particleField}>
-      {particles.map((particle) => (
-        <motion.div
-          key={particle.id}
+      {particles.map((p) => (
+        <div
+          key={p.id}
           className={styles.particle}
-          style={{
-            left: `${particle.left}%`,
-            top: `${particle.top}%`,
-            width: particle.size,
-            height: particle.size,
-            opacity: particle.opacity,
-          }}
-          initial={{ y: 0, x: 0, opacity: 0 }}
-          animate={{
-            y: [0, -30, 30, 0],
-            x: [0, 20, -20, 0],
-            opacity: [0, particle.opacity, particle.opacity, 0],
-          }}
-          transition={{
-            duration: particle.duration,
-            delay: particle.delay,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
+          style={
+            {
+              left: `${p.left}%`,
+              top: `${p.top}%`,
+              width: p.size,
+              height: p.size,
+              "--op": p.opacity,
+              animationDuration: `${p.duration}s`,
+              animationDelay: `${p.delay}s`,
+            } as React.CSSProperties
+          }
         />
       ))}
     </div>

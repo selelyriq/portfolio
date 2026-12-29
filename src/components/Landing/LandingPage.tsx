@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
 import { landingImages } from "@/data/landingImages";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import ParticleField from "./ParticleField";
 import styles from "./landingPage.module.css";
 
@@ -12,11 +12,14 @@ const imgSrc = (src: string) => `/images/${src}`;
 const blurSrc = (src: string) => `/images/landing-blur/${src.split('/').pop()}`;
 
 // Material-standard easing for soft, symmetric fades.
-const EASE = [0.4, 0, 0.2, 1] as const;
+const EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
 const FADE_IN_DURATION = 2;
 const FADE_OUT_DURATION = 1.2;
 const MIN_HOLD = 3500;
 const MAX_HOLD = 7000;
+// On first load each cell waits a random slice of this window before fading in,
+// so photos arrive at varied times instead of all at once.
+const ENTER_STAGGER = 2200; // ms
 
 // Module-level — tracks srcs currently on screen across all cells
 const displayedSrcs = new Set<string>();
@@ -47,12 +50,16 @@ interface CyclingCellProps {
   resolveSrc: (src: string) => string;
   maxOpacity: number;
   ready: boolean;
+  reduceMotion: boolean;
 }
 
-function CyclingCell({ initialSrc, wrapperClassName, imgClassName, resolveSrc, maxOpacity, ready }: CyclingCellProps) {
+function CyclingCell({ initialSrc, wrapperClassName, imgClassName, resolveSrc, maxOpacity, ready, reduceMotion }: CyclingCellProps) {
   const [src, setSrc] = useState(initialSrc);
   const [phase, setPhase] = useState<Phase>('in');
-  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Gates this cell's very first fade-in. Once the images are preloaded, each
+  // cell waits a random slice of ENTER_STAGGER before starting, so the grid
+  // populates at varied times rather than all at once.
+  const [started, setStarted] = useState(false);
   const currentSrcRef = useRef(initialSrc);
 
   useEffect(() => {
@@ -60,41 +67,58 @@ function CyclingCell({ initialSrc, wrapperClassName, imgClassName, resolveSrc, m
     currentSrcRef.current = initialSrc;
     return () => {
       displayedSrcs.delete(currentSrcRef.current);
-      if (holdTimer.current) clearTimeout(holdTimer.current);
     };
   }, [initialSrc]);
 
-  const handleAnimationComplete = () => {
-    if (!ready) return;
+  useEffect(() => {
+    if (!ready || started) return;
+    // Reduced motion: appear immediately, no staggered entry.
+    const delay = reduceMotion ? 0 : Math.random() * ENTER_STAGGER;
+    const t = setTimeout(() => setStarted(true), delay);
+    return () => clearTimeout(t);
+  }, [ready, started, reduceMotion]);
+
+  // Timer-driven fade cycle (durations are known, so no reliance on
+  // transition/animation events). `in`: finish fade-in, hold, then fade out.
+  // `out`: finish fade-out, swap to a fresh non-displayed src, then fade in.
+  useEffect(() => {
+    // Reduced motion: hold the first image, never cross-fade to a new one.
+    if (!started || reduceMotion) return;
+    let timer: ReturnType<typeof setTimeout>;
     if (phase === 'in') {
       const hold = MIN_HOLD + Math.random() * (MAX_HOLD - MIN_HOLD);
-      holdTimer.current = setTimeout(() => setPhase('out'), hold);
+      timer = setTimeout(() => setPhase('out'), FADE_IN_DURATION * 1000 + hold);
     } else {
-      setSrc(() => {
+      timer = setTimeout(() => {
         displayedSrcs.delete(currentSrcRef.current);
         const next = getRandomExcluding(displayedSrcs);
         displayedSrcs.add(next);
         currentSrcRef.current = next;
-        return next;
-      });
-      setPhase('in');
+        setSrc(next);
+        setPhase('in');
+      }, FADE_OUT_DURATION * 1000);
     }
-  };
+    return () => clearTimeout(timer);
+  }, [phase, started, reduceMotion]);
+
+  const visible = started && phase === 'in';
+  const duration = phase === 'in' ? FADE_IN_DURATION : FADE_OUT_DURATION;
 
   return (
-    <motion.div
+    <div
       className={wrapperClassName}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: ready && phase === 'in' ? maxOpacity : 0 }}
-      transition={{ duration: phase === 'in' ? FADE_IN_DURATION : FADE_OUT_DURATION, ease: EASE }}
-      onAnimationComplete={handleAnimationComplete}
+      style={{
+        opacity: visible ? maxOpacity : 0,
+        transition: reduceMotion ? 'none' : `opacity ${duration}s ${EASE}`,
+      }}
     >
       <img src={resolveSrc(src)} alt="" decoding="async" className={imgClassName} />
-    </motion.div>
+    </div>
   );
 }
 
 export default function LandingPage() {
+  const reduceMotion = usePrefersReducedMotion();
   const [ready, setReady] = useState(false);
   const preloadRefs = useRef<HTMLImageElement[]>([]);
   // Deterministic initial values prevent SSR/client hydration mismatch.
@@ -187,7 +211,7 @@ export default function LandingPage() {
 
       {/* Name overlay — right side, vertically centered */}
       <div className={`${styles.nameOverlay}${nameVisible && !pastLanding ? '' : ` ${styles.nameOverlayHidden}`}`}>
-        <span className={styles.nameText}>𝐿𝓎𝓇𝒾𝓆 𝒮𝑒𝓁𝑒</span>
+        <span className={styles.nameText}><span className={styles.nameCapL}>L</span>yriq Sele</span>
       </div>
 
       {/* Scroll indicator */}
@@ -202,12 +226,14 @@ export default function LandingPage() {
           {middleIndices.map((index, i) => (
             <div key={`middle-${gridCells[index].id}`} className={styles.cellMiddle} style={{ rotate: '45deg' }}>
               <CyclingCell
+                key={middleInit[i]}
                 initialSrc={middleInit[i]}
                 wrapperClassName={styles.imageWrapperMiddle}
                 imgClassName={styles.imageMiddle}
                 resolveSrc={imgSrc}
                 maxOpacity={1}
                 ready={ready}
+                reduceMotion={reduceMotion}
               />
             </div>
           ))}
@@ -218,12 +244,14 @@ export default function LandingPage() {
           {blurIndices.map((index, i) => (
             <div key={`blur-${gridCells[index].id}`} className={styles.cellBlur} style={{ rotate: '45deg' }}>
               <CyclingCell
+                key={blurInit[i]}
                 initialSrc={blurInit[i]}
                 wrapperClassName={styles.imageWrapperBlur}
                 imgClassName={styles.imageBlur}
                 resolveSrc={blurSrc}
                 maxOpacity={0.55}
                 ready={ready}
+                reduceMotion={reduceMotion}
               />
             </div>
           ))}
@@ -234,12 +262,14 @@ export default function LandingPage() {
           {gridCells.slice(0, 10).map((cell, i) => (
             <div key={cell.id} className={styles.cell} style={{ rotate: '45deg' }}>
               <CyclingCell
+                key={mainInit[i]}
                 initialSrc={mainInit[i]}
                 wrapperClassName={styles.imageWrapper}
                 imgClassName={styles.image}
                 resolveSrc={imgSrc}
                 maxOpacity={1}
                 ready={ready}
+                reduceMotion={reduceMotion}
               />
             </div>
           ))}

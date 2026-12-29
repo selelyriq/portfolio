@@ -1,11 +1,20 @@
 "use client";
 
-import { useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { getImageUrl } from "@/utils/imageLoader";
 import styles from "./imageLightbox.module.css";
+
+const EXIT_MS = 250;
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    !!window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
 
 interface ImageLightboxProps {
   isOpen: boolean;
@@ -37,8 +46,56 @@ export default function ImageLightbox({
 }: ImageLightboxProps) {
   const router = useRouter();
   const touchStartX = useRef<number | null>(null);
+  const lightboxRef = useRef<HTMLDivElement>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+  const [closing, setClosing] = useState(false);
 
-  if (!image) return null;
+  // Exit animation: on a close request, play the fade-out, then tell the parent
+  // to unmount. Reduced motion skips straight to close. Keeping the element
+  // mounted for EXIT_MS is what makes the fade-out visible at all.
+  const requestClose = useCallback(() => {
+    if (prefersReducedMotion()) {
+      onClose();
+      return;
+    }
+    setClosing(true);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!closing) return;
+    const t = setTimeout(() => {
+      setClosing(false);
+      onClose();
+    }, EXIT_MS);
+    return () => clearTimeout(t);
+  }, [closing, onClose]);
+
+  // Keyboard: Esc closes, arrows navigate. Also lock body scroll while open.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") requestClose();
+      else if (e.key === "ArrowRight") onNext();
+      else if (e.key === "ArrowLeft" && !disablePrev) onPrev();
+    };
+    window.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen, requestClose, onNext, onPrev, disablePrev]);
+
+  // Focus management: move focus into the dialog on open, restore it on close.
+  useEffect(() => {
+    if (!isOpen) return;
+    prevFocusRef.current = document.activeElement as HTMLElement | null;
+    lightboxRef.current?.focus();
+    return () => prevFocusRef.current?.focus?.();
+  }, [isOpen]);
+
+  if (!isOpen || !image) return null;
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0]?.clientX ?? null;
@@ -48,7 +105,8 @@ export default function ImageLightbox({
     if (touchStartX.current === null) return;
     const delta = touchStartX.current - (e.changedTouches[0]?.clientX ?? 0);
     if (Math.abs(delta) > 50) {
-      delta > 0 ? onNext() : (!disablePrev && onPrev());
+      if (delta > 0) onNext();
+      else if (!disablePrev) onPrev();
     }
     touchStartX.current = null;
   };
@@ -64,92 +122,77 @@ export default function ImageLightbox({
   // Close only when the click lands on the overlay itself (the empty area),
   // never when it bubbles up from the content/buttons inside it.
   const handleOverlayClick = (e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) onClose();
+    if (e.target === e.currentTarget) requestClose();
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          {/* Backdrop — purely visual (blur + dark tint). Not interactive. */}
-          <motion.div
-            className={styles.backdrop}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-          />
+    <>
+      {/* Backdrop — purely visual (blur + dark tint). Not interactive. */}
+      <div className={`${styles.backdrop}${closing ? ` ${styles.backdropClosing}` : ""}`} />
 
-          {/* Lightbox — the top interactive overlay. Clicking its empty area
-              closes; clicks on the content/buttons are handled by those elements
-              and never reach onClose (target !== currentTarget). */}
-          <motion.div
-            className={styles.lightbox}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.3 }}
-            onClick={handleOverlayClick}
+      {/* Lightbox — the top interactive overlay. Clicking its empty area closes;
+          clicks on the content/buttons are handled by those elements. */}
+      <div
+        ref={lightboxRef}
+        className={`${styles.lightbox}${closing ? ` ${styles.lightboxClosing}` : ""}`}
+        onClick={handleOverlayClick}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Image viewer"
+        tabIndex={-1}
+      >
+        <div
+          className={styles.contentRow}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
+          <button
+            className={styles.navButton}
+            onClick={(e) => {
+              e.stopPropagation();
+              onPrev();
+            }}
+            disabled={disablePrev}
+            aria-label="Previous image"
           >
-            <div
-              className={styles.contentRow}
-              onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
-            >
-              <motion.button
-                className={styles.navButton}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onPrev();
-                }}
-                disabled={disablePrev}
-                whileHover={!disablePrev ? { scale: 1.1 } : undefined}
-                whileTap={!disablePrev ? { scale: 0.95 } : undefined}
-                style={disablePrev ? { opacity: 0.3, cursor: "default" } : undefined}
-                aria-label="Previous image"
-              >
-                ‹
-              </motion.button>
+            ‹
+          </button>
 
-              <div
-                className={styles.imageContainer}
-                onClick={handleImageClick}
-                style={image.projectId ? { cursor: "pointer" } : undefined}
-                title={image.projectId ? "Click to view album" : undefined}
-              >
-                <Image
-                  src={getImageUrl(image.src)}
-                  alt={image.alt}
-                  width={image.width}
-                  height={image.height}
-                  priority
-                  className={styles.image}
-                  sizes="90vw"
-                />
-              </div>
+          <div
+            className={styles.imageContainer}
+            onClick={handleImageClick}
+            style={image.projectId ? { cursor: "pointer" } : undefined}
+            title={image.projectId ? "Click to view album" : undefined}
+          >
+            <Image
+              src={getImageUrl(image.src)}
+              alt={image.alt}
+              width={image.width}
+              height={image.height}
+              priority
+              className={styles.image}
+              sizes="90vw"
+            />
+          </div>
 
-              <motion.button
-                className={styles.navButton}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onNext();
-                }}
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                aria-label="Next image"
-              >
-                ›
-              </motion.button>
-            </div>
+          <button
+            className={styles.navButton}
+            onClick={(e) => {
+              e.stopPropagation();
+              onNext();
+            }}
+            aria-label="Next image"
+          >
+            ›
+          </button>
+        </div>
 
-            {totalImages > 0 && (
-              <div className={styles.counter}>
-                {currentIndex + 1} / {totalImages}
-              </div>
-            )}
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+        {totalImages > 0 && (
+          <div className={styles.counter}>
+            {currentIndex + 1} / {totalImages}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

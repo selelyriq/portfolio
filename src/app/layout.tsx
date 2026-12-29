@@ -1,6 +1,24 @@
 import type { Metadata, Viewport } from "next";
+import { Allura, Pinyon_Script } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header/Header";
+
+// Self-hosted at build time by next/font (no external requests at runtime),
+// replacing the macOS-only "SignPainter" so the name renders identically
+// everywhere. The signature is a graft: Allura for the lowercase and the "S",
+// Pinyon Script for just the capital "L".
+const signature = Allura({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-signature",
+  display: "swap",
+});
+const signatureCap = Pinyon_Script({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-signature-cap",
+  display: "swap",
+});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -48,7 +66,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className={`dark ${signature.variable} ${signatureCap.variable}`}>
       <body>
         <Header />
         <main style={{ paddingTop: "64px" }}>{children}</main>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { Project } from "@/types";
@@ -72,29 +71,25 @@ export default function AlbumView({ project }: AlbumViewProps) {
       </div>
 
       {/* Fullscreen lightbox with glow backdrop */}
-      <AnimatePresence>
-        {selectedIndex !== null && (
-          <>
-            {/* Glow backdrop - only in fullscreen */}
-            <div className={styles.lightboxGlowBackdrop}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={getImageUrl(project.images[selectedIndex].src)}
-                alt=""
-                className={styles.glowBackdropImage}
-                aria-hidden="true"
-              />
-            </div>
+      {selectedIndex !== null && (
+        <>
+          {/* Glow backdrop - only in fullscreen */}
+          <div className={styles.lightboxGlowBackdrop}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={getImageUrl(project.images[selectedIndex].src)}
+              alt=""
+              className={styles.glowBackdropImage}
+              aria-hidden="true"
+            />
+          </div>
 
-            {/* Lightbox */}
-            <motion.div
-              className={styles.lightbox}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSelectedIndex(null)}
-            >
-              <div className={styles.lightboxContent}>
+          {/* Lightbox */}
+          <div
+            className={styles.lightbox}
+            onClick={() => setSelectedIndex(null)}
+          >
+            <div className={styles.lightboxContent}>
                 <button
                   className={`${styles.lightboxNavButton} ${styles.prevButton}`}
                   onClick={(e) => {
@@ -131,10 +126,9 @@ export default function AlbumView({ project }: AlbumViewProps) {
                   {selectedIndex + 1} / {project.images.length}
                 </div>
               </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+            </div>
+        </>
+      )}
     </main>
   );
 }
