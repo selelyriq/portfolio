@@ -239,11 +239,20 @@
     perspective: none;
     transform-style: flat;
     justify-self: center;
+    /* Cast the photo drop-shadow from the cell with filter: drop-shadow.
+       iOS WebKit silently drops the .imageWrapper box-shadow on mobile because
+       that element combines overflow: hidden with the translateZ(0) compositing
+       layer below — a known shadow-suppression bug. drop-shadow on the
+       (non-clipped) cell renders reliably and casts the real rotated shape. */
+    filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.55));
   }
 
-  /* Own compositing layer for smooth CSS opacity fades on iOS WebKit. */
+  /* Own compositing layer for smooth CSS opacity fades on iOS WebKit.
+     Silence the wrapper box-shadow here so non-iOS mobile browsers (which DO
+     render it) don't double up with the cell's drop-shadow above. */
   .imageWrapper {
     transform: translateZ(0);
+    box-shadow: none;
   }
 
   /* Scale desktop stagger proportionally (~60%):

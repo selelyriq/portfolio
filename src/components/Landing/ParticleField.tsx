@@ -21,7 +21,7 @@ function makeParticles(): Particle[] {
     delay: Math.random() * 2,
     duration: Math.random() * 8 + 6, // 6-14s
     size: Math.random() * 4 + 2, // 2-6px
-    opacity: Math.random() * 0.6 + 0.3, // 0.3-0.9
+    opacity: Math.random() * 0.5 + 0.5, // 0.5-1.0
   }));
 }
 

@@ -1,7 +1,9 @@
 import LandingPage from "@/components/Landing/LandingPage";
 import VideoSection from "@/components/Landing/VideoSection";
 import GalleryReveal from "@/components/Gallery/GalleryReveal";
-import AboutSection from "@/components/About/AboutSection";
+// AboutSection is intentionally omitted for now: it sat below ~350 gallery
+// photos where virtually no one scrolls. The component is kept in the codebase
+// (src/components/About/) so it can be re-added once there's a better home for it.
 
 export default function Home() {
   return (
@@ -9,7 +11,6 @@ export default function Home() {
       <LandingPage />
       <VideoSection />
       <GalleryReveal />
-      <AboutSection />
     </main>
   );
 }
