@@ -173,7 +173,13 @@
 @media (max-width: 768px) {
   .landing {
     padding-bottom: 4rem;
-    overflow: hidden;
+    /* Clip horizontal spill from the rotated diamonds, but keep vertical
+       overflow visible so the blurred glow fades past the section's bottom
+       instead of being guillotined into a hard line at the landing->video
+       seam. Desktop already does this (base rule uses overflow-x: clip); the
+       old `overflow: hidden` here re-clipped the Y axis and caused the seam. */
+    overflow-x: clip;
+    overflow-y: visible;
   }
 
   /* Restore the small "in-between" photos (was hidden on mobile). Scale them
