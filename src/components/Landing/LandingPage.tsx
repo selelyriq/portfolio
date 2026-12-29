@@ -16,6 +16,9 @@ const FADE_IN_DURATION = 2;
 const FADE_OUT_DURATION = 1.2;
 const MIN_HOLD = 3500;
 const MAX_HOLD = 7000;
+// On first load each cell waits a random slice of this window before fading in,
+// so photos arrive at varied times instead of all at once.
+const ENTER_STAGGER = 2200; // ms
 
 // Module-level — tracks srcs currently on screen across all cells
 const displayedSrcs = new Set<string>();
@@ -51,6 +54,10 @@ interface CyclingCellProps {
 function CyclingCell({ initialSrc, wrapperClassName, imgClassName, resolveSrc, maxOpacity, ready }: CyclingCellProps) {
   const [src, setSrc] = useState(initialSrc);
   const [phase, setPhase] = useState<Phase>('in');
+  // Gates this cell's very first fade-in. Once the images are preloaded, each
+  // cell waits a random slice of ENTER_STAGGER before starting, so the grid
+  // populates at varied times rather than all at once.
+  const [started, setStarted] = useState(false);
   const currentSrcRef = useRef(initialSrc);
 
   useEffect(() => {
@@ -61,11 +68,18 @@ function CyclingCell({ initialSrc, wrapperClassName, imgClassName, resolveSrc, m
     };
   }, [initialSrc]);
 
+  useEffect(() => {
+    if (!ready || started) return;
+    const delay = Math.random() * ENTER_STAGGER;
+    const t = setTimeout(() => setStarted(true), delay);
+    return () => clearTimeout(t);
+  }, [ready, started]);
+
   // Timer-driven fade cycle (durations are known, so no reliance on
   // transition/animation events). `in`: finish fade-in, hold, then fade out.
   // `out`: finish fade-out, swap to a fresh non-displayed src, then fade in.
   useEffect(() => {
-    if (!ready) return;
+    if (!started) return;
     let timer: ReturnType<typeof setTimeout>;
     if (phase === 'in') {
       const hold = MIN_HOLD + Math.random() * (MAX_HOLD - MIN_HOLD);
@@ -81,9 +95,9 @@ function CyclingCell({ initialSrc, wrapperClassName, imgClassName, resolveSrc, m
       }, FADE_OUT_DURATION * 1000);
     }
     return () => clearTimeout(timer);
-  }, [phase, ready]);
+  }, [phase, started]);
 
-  const visible = ready && phase === 'in';
+  const visible = started && phase === 'in';
   const duration = phase === 'in' ? FADE_IN_DURATION : FADE_OUT_DURATION;
 
   return (
