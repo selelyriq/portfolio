@@ -11,7 +11,13 @@
   background: radial-gradient(circle, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0));
   border-radius: 50%;
   filter: blur(0.5px);
-  opacity: 0;
+  /* Rest at the particle's own opacity so it stays visible even when the
+     animation never runs. On real phones the OS (iOS Low Power Mode, Android
+     battery-saver "remove animations") can disable animations WITHOUT setting
+     prefers-reduced-motion, so the media-query fallback below is missed; if the
+     resting opacity were 0, every particle would be invisible. The keyframes
+     also floor at a fraction of --op rather than 0 for the same reason. */
+  opacity: var(--op);
   animation-name: particleFloat;
   animation-iteration-count: infinite;
   animation-timing-function: ease-in-out;
@@ -21,7 +27,7 @@
 @keyframes particleFloat {
   0% {
     transform: translate(0, 0);
-    opacity: 0;
+    opacity: calc(var(--op) * 0.45);
   }
   33% {
     transform: translate(20px, -30px);
@@ -33,7 +39,7 @@
   }
   100% {
     transform: translate(0, 0);
-    opacity: 0;
+    opacity: calc(var(--op) * 0.45);
   }
 }
 
