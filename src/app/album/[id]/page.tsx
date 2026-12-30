@@ -1,5 +1,5 @@
 import { portfolioData } from "@/data/projects";
-import AlbumView from "@/components/Gallery/AlbumView";
+import CinematicAlbum from "@/components/Gallery/CinematicAlbum";
 import { notFound } from "next/navigation";
 
 interface AlbumPageProps {
@@ -14,9 +14,5 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
     notFound();
   }
 
-  return (
-    <main>
-      <AlbumView project={project!} />
-    </main>
-  );
+  return <CinematicAlbum project={project!} />;
 }

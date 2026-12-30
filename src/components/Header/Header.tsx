@@ -7,8 +7,7 @@ import { usePathname } from "next/navigation";
 import styles from "./header.module.css";
 
 const NAV_ITEMS = [
-  { label: "Gallery", href: "/#gallery-section" },
-  { label: "Albums", href: "/projects" },
+  { label: "Albums", href: "/#albums" },
 ];
 
 const SOCIAL_ITEMS = [
@@ -27,18 +26,18 @@ export default function Header() {
     setMobileOpen(false);
   }
 
-  // Gallery lives on the homepage now. On "/", intercept and smooth-scroll to
-  // the section; from any other route let the "/#gallery-section" link navigate
-  // home and the browser resolve the hash.
+  // The albums catalog lives on the homepage. On "/", intercept and smooth-scroll
+  // to the section; from any other route let the "/#albums" link navigate home and
+  // the browser resolve the hash.
   function handleNavClick(
     e: React.MouseEvent<HTMLAnchorElement>,
     href: string
   ) {
     closeMobile();
-    if (href === "/#gallery-section" && pathname === "/") {
+    if (href === "/#albums" && pathname === "/") {
       e.preventDefault();
       document
-        .getElementById("gallery-section")
+        .getElementById("albums")
         ?.scrollIntoView({ behavior: "smooth" });
     }
   }

@@ -5,7 +5,7 @@
 }
 
 .header {
-  max-width: 1200px;
+  max-width: 1120px;
   margin: 0 auto 3rem;
   padding: 3.125rem 2rem 0;
   text-align: left;
@@ -35,7 +35,7 @@
   display: grid;
   grid-template-columns: repeat(var(--cols, 3), 1fr);
   gap: 22px;
-  max-width: 1200px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: 0 2rem;
   align-items: start;
@@ -56,8 +56,41 @@
   color: inherit;
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03);
   /* Separate properties, filter animated only on hover-capable pointers. */
-  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+  transition: opacity 1.5s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
     box-shadow 0.4s ease, filter 0.45s ease;
+}
+
+/* ---- Scroll-in reveal (opacity-only, echoes the landing) ----------------- */
+/* Each cover starts hidden and fades in once it enters the viewport. The JS in
+   AlbumMasonry adds `.shown` after a short beat + a random scatter, so covers
+   surface in a loose order rather than a strict row march. Reduced motion (and
+   the no-JS fallback via that media query) shows them immediately. */
+.reveal {
+  opacity: 0;
+}
+
+.reveal.shown {
+  opacity: 1;
+}
+
+/* ---- Catalog→album transition veil --------------------------------------
+   Clicking a cover fades this to black; the album page opens on black too, so
+   the route swap is hidden in the dark (the "black seam"). #060606 matches the
+   album view's background. */
+.navVeil {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #060606;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.navVeil.veilBlack {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .card.wide {
@@ -153,5 +186,10 @@
   .card:hover,
   .card:hover .thumbnailImage {
     transform: none;
+  }
+
+  /* No fade: covers are visible from the start (also the no-JS fallback). */
+  .reveal {
+    opacity: 1;
   }
 }
