@@ -134,13 +134,29 @@ export default function LandingPage() {
   const [nameVisible, setNameVisible] = useState(false);
   const [arrowReady, setArrowReady] = useState(false);
   const [pastLanding, setPastLanding] = useState(false);
-  const arrowVisible = arrowReady && !pastLanding;
+
+  // Intro "breath": the hero holds black with only the signature, then the
+  // existing reveal is released once the hold has elapsed AND the priority
+  // images are decoded — so the hold doubles as the preload window and the
+  // reveal stays smooth. The signature simply appears in its resting spot and
+  // stays put.
+  const HOLD_MS = 1100;
+  const [holdDone, setHoldDone] = useState(false);
+  // Derived: the world is "released" once the black hold has elapsed AND the
+  // priority images are decoded. Both flags only flip false->true and stay, so
+  // this needs no state/effect of its own.
+  const released = holdDone && ready;
+
+  const arrowVisible = arrowReady && released && !pastLanding;
+  const sigHidden = !nameVisible || pastLanding;
 
   useEffect(() => {
-    const nameTimer = setTimeout(() => setNameVisible(true), 800);
-    const arrowTimer = setTimeout(() => setArrowReady(true), 1800);
-    return () => { clearTimeout(nameTimer); clearTimeout(arrowTimer); };
-  }, []);
+    const hold = reduceMotion ? 0 : HOLD_MS;
+    const nameTimer = setTimeout(() => setNameVisible(true), 350);
+    const holdTimer = setTimeout(() => setHoldDone(true), hold);
+    const arrowTimer = setTimeout(() => setArrowReady(true), hold + 1200);
+    return () => { clearTimeout(nameTimer); clearTimeout(holdTimer); clearTimeout(arrowTimer); };
+  }, [reduceMotion]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -207,10 +223,10 @@ export default function LandingPage() {
 
   return (
     <div className={styles.landing} ref={landingRef}>
-      <ParticleField />
+      <ParticleField show={released} />
 
       {/* Name overlay — right side, vertically centered */}
-      <div className={`${styles.nameOverlay}${nameVisible && !pastLanding ? '' : ` ${styles.nameOverlayHidden}`}`}>
+      <div className={`${styles.nameOverlay}${sigHidden ? ` ${styles.nameOverlayHidden}` : ''}`}>
         <span className={styles.nameText}><span className={styles.nameCapL}>L</span>yriq Sele</span>
       </div>
 
@@ -232,7 +248,7 @@ export default function LandingPage() {
                 imgClassName={styles.imageMiddle}
                 resolveSrc={imgSrc}
                 maxOpacity={1}
-                ready={ready}
+                ready={released}
                 reduceMotion={reduceMotion}
               />
             </div>
@@ -250,7 +266,7 @@ export default function LandingPage() {
                 imgClassName={styles.imageBlur}
                 resolveSrc={blurSrc}
                 maxOpacity={0.55}
-                ready={ready}
+                ready={released}
                 reduceMotion={reduceMotion}
               />
             </div>
@@ -268,7 +284,7 @@ export default function LandingPage() {
                 imgClassName={styles.image}
                 resolveSrc={imgSrc}
                 maxOpacity={1}
-                ready={ready}
+                ready={released}
                 reduceMotion={reduceMotion}
               />
             </div>

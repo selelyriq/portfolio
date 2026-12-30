@@ -25,7 +25,7 @@ function makeParticles(): Particle[] {
   }));
 }
 
-export default function ParticleField() {
+export default function ParticleField({ show = true }: { show?: boolean }) {
   // Generated client-only (deferred a frame) so Math.random stays off the render
   // path and SSR output is deterministic (empty).
   const [particles, setParticles] = useState<Particle[]>([]);
@@ -35,7 +35,7 @@ export default function ParticleField() {
   }, []);
 
   return (
-    <div className={styles.particleField}>
+    <div className={styles.particleField} style={{ opacity: show ? 1 : 0, transition: 'opacity 1.8s ease' }}>
       {particles.map((p) => (
         <div
           key={p.id}
