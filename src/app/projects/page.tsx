@@ -1,14 +1,7 @@
-import ProjectsCatalog from "@/components/Projects/ProjectsCatalog";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "Albums | Portfolio",
-  description: "Browse all photo series and projects",
-};
-
+// The catalog folded into the homepage. Keep this route as a redirect so existing
+// /projects links land on the homepage albums section.
 export default function ProjectsPage() {
-  return (
-    <main>
-      <ProjectsCatalog />
-    </main>
-  );
+  redirect("/#albums");
 }

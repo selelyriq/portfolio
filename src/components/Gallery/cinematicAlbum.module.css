@@ -1,0 +1,313 @@
+/* Draft 4 — the cinematic album view. A dark, full-screen vertical scroll with a
+   rhythm of solo "peaks" and cluster "valleys". Mirrors public/album-4.html plus the
+   catalog→album transition's opening. The viewer is a fixed, self-contained scroll
+   area (escapes the layout's header padding) so solos are true full-viewport and the
+   snap is isolated. The global Header floats over it as the escape hatch. */
+
+.viewer {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #060606;
+  color: #fff;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Held during the opening so you can't scroll on black before the glow blooms. */
+.viewer.locked {
+  overflow: hidden;
+}
+
+/* ---- Intro / title card (the transition's opening screen) ----------------- */
+.intro {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  scroll-snap-align: center;
+}
+
+.title {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-size: clamp(2.2rem, 6vw, 5rem);
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  color: #f3f3f3;
+  text-align: center;
+  padding: 0 1rem;
+  opacity: 0;
+  transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.title.in {
+  opacity: 1;
+}
+
+/* Wrapper handles position + the fade in/out; the arrow inside handles the pulse,
+   so the two transforms don't fight (same split as the landing page). */
+.cue {
+  position: absolute;
+  bottom: 3rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.cue.in {
+  opacity: 1;
+}
+
+/* The down-chevron scroll cue — same mark and pulse as the landing page. */
+.cueArrow {
+  display: block;
+  font-size: 2rem;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.7);
+  transform-origin: center;
+  /* Base rotation so the chevron points down even when the pulse animation is
+     disabled (reduced motion); the animation re-applies it while running. */
+  transform: rotate(90deg);
+  animation: cuePulse 2s ease-in-out infinite;
+}
+@keyframes cuePulse {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: rotate(90deg) translateX(0);
+  }
+  50% {
+    opacity: 0.2;
+    transform: rotate(90deg) translateX(6px);
+  }
+}
+
+/* The shared opening glow: the first image rendered as ONE element spanning the
+   title card AND the first photo, so there is no seam between them. Blooms in after
+   the name. The box is 200dvh — the top 50% is the title screen, the bottom 50% is
+   the first photo. A radial mask centred just below the title/photo seam makes the
+   glow a soft bloom rising from the bottom-centre: it falls off to the sides and up
+   into the title (staying out of the upper title), and reaches down behind the photo.
+   One continuous element, so it blends from title into photo with no dark band. It
+   scrolls away with the content once you're past the opening. */
+.openingBackdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 200dvh;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 2.3s cubic-bezier(0.4, 0, 0.2, 1);
+  /* Layer 1 is the soft radial bloom. Layer 2 (intersected) forces the bottom edge
+     of the 200dvh box to fade to nothing — without it the panned-down bloom is still
+     partly visible where the element ends, cutting a hard border at the first-image →
+     second-section seam. The cut layer is fully opaque through the title (0–80%), so
+     the bloom there is untouched. */
+  -webkit-mask-image: radial-gradient(90% 60% at 50% 79%, #000 0%, rgba(0, 0, 0, 0.82) 22%, rgba(0, 0, 0, 0.45) 48%, rgba(0, 0, 0, 0.16) 72%, transparent 100%),
+    linear-gradient(to bottom, #000 80%, transparent 99%);
+  -webkit-mask-composite: source-in;
+  mask-image: radial-gradient(90% 60% at 50% 79%, #000 0%, rgba(0, 0, 0, 0.82) 22%, rgba(0, 0, 0, 0.45) 48%, rgba(0, 0, 0, 0.16) 72%, transparent 100%),
+    linear-gradient(to bottom, #000 80%, transparent 99%);
+  mask-composite: intersect;
+}
+.openingBackdrop.in {
+  opacity: 0.5;
+}
+
+/* ---- Solos (peaks) -------------------------------------------------------- */
+.solo {
+  height: 100%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  scroll-snap-align: center;
+  /* Each peak is a deliberate stop — the Draft 2 pacemaker. */
+  scroll-snap-stop: always;
+}
+
+.soloGlow {
+  position: absolute;
+  /* inset:0 (not negative) so the top/bottom fade zones below land INSIDE the
+     visible section — a negative inset pushed them off-screen, leaving the wash
+     ~44% opaque at the section edges, which is what cut the hard seam. The glow
+     image is scaled 1.15 so its own blurred edges still bleed past the frame. */
+  inset: 0;
+  z-index: 0;
+  opacity: 0.55;
+  /* Fade the wash to nothing at top & bottom so adjacent sections flow into one
+     another through the shared black instead of butting at a hard edge. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
+}
+
+.soloMain {
+  position: relative;
+  z-index: 1;
+  max-width: 86vw;
+  max-height: 82vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 2px;
+  box-shadow: 0 40px 90px -24px rgba(0, 0, 0, 0.85);
+  animation: cine linear both;
+  animation-timeline: view();
+}
+@keyframes cine {
+  0% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+  34% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  66% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+/* ---- Clusters (valleys) --------------------------------------------------- */
+.cluster {
+  min-height: 82vh;
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 8vh 2.5rem;
+  overflow: hidden;
+  scroll-snap-align: center;
+}
+
+/* A whisper of ambient wash — far dimmer than a solo's glow, edges faded to black,
+   so the valley stays calm with no muddy band in the gutters between the photos. */
+.clusterGlow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.12;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%);
+}
+
+.row {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 1.6rem;
+  align-items: center;
+  max-width: 1180px;
+  width: 100%;
+  animation: rise linear both;
+  animation-timeline: view();
+  animation-range: entry 0% entry 65%;
+}
+.duo .row {
+  grid-template-columns: 1fr 1fr;
+}
+.trio .row {
+  grid-template-columns: repeat(3, 1fr);
+}
+.clusterImg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 66vh;
+  object-fit: contain;
+  border-radius: 2px;
+  box-shadow: 0 26px 60px -28px rgba(0, 0, 0, 0.8);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(46px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The heavily-blurred backdrop copy used by every glow layer. */
+.glowImg {
+  object-fit: cover;
+  filter: blur(80px) brightness(0.4) saturate(1.2);
+  /* Own layer so the expensive blur rasterises once and just translates on
+     scroll, instead of repainting every frame. */
+  transform: translateZ(0) scale(1.15);
+  will-change: transform;
+}
+
+/* ---- End beat ------------------------------------------------------------- */
+.end {
+  height: 60vh;
+  display: grid;
+  place-items: center;
+  scroll-snap-align: center;
+}
+.endLink {
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+.endLink:hover {
+  color: #fff;
+}
+
+/* ---- Responsive ----------------------------------------------------------- */
+@media (max-width: 760px) {
+  /* Stacked clusters can exceed the viewport; mandatory snap would trap them. */
+  .viewer {
+    scroll-snap-type: y proximity;
+  }
+  .duo .row,
+  .trio .row {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .cluster {
+    min-height: auto;
+    padding: 7vh 1.2rem;
+  }
+  /* Lighter blur on mobile — the heavy glow filter is expensive. */
+  .glowImg {
+    filter: blur(50px) brightness(0.4) saturate(1.2);
+  }
+}
+
+/* ---- Reduced motion ------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .viewer {
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+  }
+  .soloMain,
+  .row {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .cueArrow {
+    animation: none;
+  }
+  .title,
+  .cue,
+  .openingBackdrop {
+    transition: none;
+  }
+}
