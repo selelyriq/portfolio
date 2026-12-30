@@ -26,107 +26,132 @@
   margin: 0;
 }
 
+/* ---- Masonry grid --------------------------------------------------------
+   Tiles are placed at their natural aspect ratio. `align-items: start` keeps
+   each tile at its own height in both states. Before the JS span pass runs the
+   grid is a plain top-aligned grid (tiles already sized by inline aspect-ratio,
+   so nothing collapses); `.packed` switches on the 1px-row masonry packing. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.5rem;
+  grid-template-columns: repeat(var(--cols, 3), 1fr);
+  gap: 22px;
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 2rem;
+  align-items: start;
 }
 
-/* Frosted glass card */
+.grid.packed {
+  grid-auto-rows: 1px;
+  grid-auto-flow: row dense;
+}
+
 .card {
+  position: relative;
   display: block;
-  text-decoration: none;
   border-radius: 12px;
   overflow: hidden;
-  /* Enhanced glassmorphism using utility vars */
-  background: var(--glass-bg, rgba(255, 255, 255, 0.04));
-  backdrop-filter: blur(var(--glass-blur, 12px));
-  -webkit-backdrop-filter: blur(var(--glass-blur, 12px));
-  /* Separate transition properties for performance — avoid animating filter */
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.3s ease;
-  cursor: pointer;
-  border: none !important;
+  background-color: var(--bg-secondary, #141414);
+  text-decoration: none;
+  color: inherit;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03);
+  /* Separate properties, filter animated only on hover-capable pointers. */
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.4s ease, filter 0.45s ease;
 }
 
-.card:hover {
-  transform: translateY(-4px) scale(1.01);
-}
-
-.thumbnail {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 3 / 2;
-  overflow: hidden;
-  background-color: var(--bg-secondary, #111);
+.card.wide {
+  grid-column: span 2;
 }
 
 .thumbnailImage {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
-  transition: transform 0.4s ease;
+  transition: transform 0.5s ease;
 }
 
-.card:hover .thumbnailImage {
-  transform: scale(1.04);
-}
-
+/* Gradient scrim caption, title only. */
 .meta {
-  padding: 1.25rem 1.25rem 1.5rem;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2.5rem 1.15rem 1rem;
+  background: linear-gradient(
+    to top,
+    rgba(10, 10, 10, 0.72) 0%,
+    rgba(10, 10, 10, 0.5) 45%,
+    transparent 100%
+  );
+  pointer-events: none;
 }
 
 .projectTitle {
   font-size: 1rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: var(--text-primary, #fff);
-  margin: 0 0 0.4rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
 }
 
-.description {
-  font-size: 0.8rem;
-  color: var(--text-secondary, rgba(255, 255, 255, 0.5));
-  margin: 0 0 0.75rem;
-  line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
+/* ---- Spotlight hover (hover-capable pointers only) ----------------------- */
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-5px);
+    z-index: 2;
+    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.65);
+    /* Lift mids/highlights (contrast pivots on mid-grey so shadows stay deep). */
+    filter: contrast(1.07) brightness(1.06) saturate(1.05);
+  }
 
-.year {
-  font-size: 0.75rem;
-  color: var(--text-primary);
-  letter-spacing: 0.12em;
-}
+  .card:hover .thumbnailImage {
+    transform: scale(1.035);
+  }
 
-/* Tablet: 2 columns */
-@media (max-width: 1024px) {
-  .grid {
-    grid-template-columns: repeat(2, 1fr);
+  /* Dim + slightly defocus every other album while the grid is hovered. */
+  .grid:hover .card:not(:hover) {
+    filter: brightness(0.5) saturate(0.92) blur(2px);
   }
 }
 
-/* Mobile: 1 column */
-@media (max-width: 640px) {
+/* ---- Responsive ---------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .grid {
+    --cols: 2;
+  }
+}
+
+@media (max-width: 620px) {
   .page {
     padding: 4rem 1rem 3rem;
   }
 
   .grid {
-    grid-template-columns: 1fr;
-    gap: 1rem;
+    --cols: 1;
+    gap: 16px;
+    padding: 0 1rem;
+  }
+
+  .card.wide {
+    grid-column: span 1;
   }
 
   .title {
     font-size: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .thumbnailImage {
+    transition: none;
+  }
+
+  .card:hover,
+  .card:hover .thumbnailImage {
+    transform: none;
   }
 }
